@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nigel Harris</title>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        .ui-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+        }
+
+        .site-header {
+            text-align: center;
+        }
+
+        .site-header h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #e0aaff 0%, #c77dff 50%, #9d4edd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.03em;
+        }
+
+        .site-header p {
+            color: rgba(224, 170, 255, 0.55);
+            font-size: 0.85rem;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            margin-top: 0.3rem;
+        }
+
+        /* ── Carousel ─────────────────────────────────────── */
+        .carousel {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .carousel-viewport {
+            width: min(380px, 88vw);
+            overflow: hidden;
+            border-radius: 26px;
+        }
+
+        .carousel-track {
+            display: flex;
+            transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-link {
+            flex: 0 0 min(380px, 88vw);
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .card {
+            background: rgba(12, 4, 30, 0.72);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            border-radius: 24px;
+            padding: 1.6rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.65rem;
+            transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+            box-shadow:
+                0 8px 32px rgba(0,0,0,0.45),
+                inset 0 1px 0 rgba(255,255,255,0.07);
+        }
+
+        .card-link.active .card {
+            border-color: rgba(157, 78, 221, 0.65);
+            box-shadow:
+                0 16px 56px rgba(80, 0, 180, 0.35),
+                0 0 80px rgba(157, 78, 221, 0.12),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .card:hover {
+            border-color: rgba(200, 130, 255, 0.85);
+            box-shadow:
+                0 24px 70px rgba(100, 0, 200, 0.4),
+                0 0 100px rgba(157, 78, 221, 0.18),
+                inset 0 1px 0 rgba(255,255,255,0.12);
+            transform: translateY(-4px);
+        }
+
+        .card-art {
+            width: 100%;
+            height: 170px;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .card-art svg { width: 100%; height: 100%; display: block; }
+
+        .card-tag {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #c77dff;
+        }
+
+        .card-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #f0e8ff;
+            text-align: center;
+        }
+
+        .card-bio {
+            font-size: 0.8rem;
+            color: rgba(200, 170, 240, 0.5);
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .card-btn {
+            margin-top: 0.2rem;
+            padding: 0.42rem 1.4rem;
+            border-radius: 100px;
+            border: 1px solid rgba(157, 78, 221, 0.45);
+            background: rgba(157, 78, 221, 0.1);
+            color: #d8b4fe;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            transition: background 0.25s, border-color 0.25s, color 0.25s;
+        }
+
+        .card:hover .card-btn {
+            background: rgba(157, 78, 221, 0.28);
+            border-color: rgba(192, 132, 252, 0.8);
+            color: #f0e8ff;
+        }
+
+        /* ── Nav Arrows ──────────────────────────────────── */
+        .nav-arrow {
+            flex-shrink: 0;
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(157, 78, 221, 0.4);
+            background: rgba(12, 4, 30, 0.78);
+            backdrop-filter: blur(12px);
+            color: #c77dff;
+            font-size: 1.4rem;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s;
+            user-select: none;
+        }
+
+        .nav-arrow:hover {
+            background: rgba(157, 78, 221, 0.28);
+            border-color: rgba(157, 78, 221, 0.9);
+            box-shadow: 0 0 18px rgba(157, 78, 221, 0.4);
+            color: #f0e8ff;
+        }
+
+        /* ── Dots ────────────────────────────────────────── */
+        .dots {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: rgba(157, 78, 221, 0.3);
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dot.active {
+            width: 22px;
+            border-radius: 4px;
+            background: #9d4edd;
+            box-shadow: 0 0 10px rgba(157, 78, 221, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="ui-layer">
+    <header class="site-header">
+        <h1>Nigel Harris</h1>
+        <p>Engineer &nbsp;·&nbsp; Builder &nbsp;·&nbsp; Creator</p>
+    </header>
+
+    <div class="carousel">
+        <button class="nav-arrow" id="prev" aria-label="Previous">&#8249;</button>
+
+        <div class="carousel-viewport">
+            <div class="carousel-track" id="track">
+
+                <!-- ── Card 0: GitHub ────────────────────── -->
+                <a class="card-link active" href="https://github.com/harrisn6" target="_blank" rel="noopener">
+                    <div class="card">
+                        <div class="card-art">
+                            <svg viewBox="0 0 380 170" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="g0bg" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#0a0020"/>
+                                        <stop offset="100%" stop-color="#180535"/>
+                                    </linearGradient>
+                                    <filter id="glow">
+                                        <feGaussianBlur stdDeviation="2.5" result="b"/>
+                                        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                                    </filter>
+                                </defs>
+                                <rect width="380" height="170" fill="url(#g0bg)"/>
+                                <!-- subtle grid -->
+                                <line x1="0" y1="57" x2="380" y2="57" stroke="rgba(157,78,221,0.08)" stroke-width="1"/>
+                                <line x1="0" y1="113" x2="380" y2="113" stroke="rgba(157,78,221,0.08)" stroke-width="1"/>
+                                <line x1="76" y1="0" x2="76" y2="170" stroke="rgba(157,78,221,0.08)" stroke-width="1"/>
+                                <line x1="152" y1="0" x2="152" y2="170" stroke="rgba(157,78,221,0.08)" stroke-width="1"/>
+                                <line x1="228" y1="0" x2="228" y2="170" stroke="rgba(157,78,221,0.08)" stroke-width="1"/>
+                                <line x1="304" y1="0" x2="304" y2="170" stroke="rgba(157,78,221,0.08)" stroke-width="1"/>
+                                <!-- git graph columns -->
+                                <line x1="60"  y1="5" x2="60"  y2="165" stroke="rgba(0,245,255,0.2)"   stroke-width="1.5"/>
+                                <line x1="120" y1="5" x2="120" y2="165" stroke="rgba(157,78,221,0.2)"  stroke-width="1.5"/>
+                                <line x1="190" y1="5" x2="190" y2="165" stroke="rgba(0,245,255,0.2)"   stroke-width="1.5"/>
+                                <line x1="255" y1="5" x2="255" y2="165" stroke="rgba(157,78,221,0.2)"  stroke-width="1.5"/>
+                                <line x1="315" y1="5" x2="315" y2="165" stroke="rgba(0,245,255,0.18)"  stroke-width="1.5"/>
+                                <!-- commits col 1 -->
+                                <circle cx="60"  cy="28"  r="7" fill="#00f5ff" filter="url(#glow)" opacity="0.95"/>
+                                <circle cx="60"  cy="72"  r="5" fill="#9d4edd" opacity="0.85"/>
+                                <circle cx="60"  cy="118" r="7" fill="#00f5ff" opacity="0.9"/>
+                                <circle cx="60"  cy="152" r="4" fill="#c77dff" opacity="0.7"/>
+                                <!-- commits col 2 -->
+                                <circle cx="120" cy="48"  r="7" fill="#c77dff" filter="url(#glow)" opacity="0.9"/>
+                                <circle cx="120" cy="96"  r="5" fill="#00f5ff" opacity="0.8"/>
+                                <circle cx="120" cy="140" r="7" fill="#c77dff" opacity="0.85"/>
+                                <!-- commits col 3 -->
+                                <circle cx="190" cy="22"  r="7" fill="#9d4edd" filter="url(#glow)" opacity="0.9"/>
+                                <circle cx="190" cy="80"  r="5" fill="#c77dff" opacity="0.8"/>
+                                <circle cx="190" cy="128" r="7" fill="#00f5ff" opacity="0.85"/>
+                                <!-- commits col 4 -->
+                                <circle cx="255" cy="42"  r="7" fill="#c77dff" filter="url(#glow)" opacity="0.9"/>
+                                <circle cx="255" cy="98"  r="5" fill="#9d4edd" opacity="0.8"/>
+                                <circle cx="255" cy="155" r="7" fill="#00f5ff" opacity="0.85"/>
+                                <!-- commits col 5 -->
+                                <circle cx="315" cy="33"  r="7" fill="#9d4edd" filter="url(#glow)" opacity="0.9"/>
+                                <circle cx="315" cy="88"  r="5" fill="#00f5ff" opacity="0.8"/>
+                                <circle cx="315" cy="135" r="7" fill="#c77dff" opacity="0.85"/>
+                                <!-- merge arcs -->
+                                <path d="M60 72  Q90 72  120 48"  stroke="#c77dff" stroke-width="1.5" fill="none" opacity="0.45"/>
+                                <path d="M120 96 Q155 96 190 80"  stroke="#00f5ff" stroke-width="1.5" fill="none" opacity="0.45"/>
+                                <path d="M190 128 Q222 128 255 98" stroke="#9d4edd" stroke-width="1.5" fill="none" opacity="0.45"/>
+                                <path d="M60 118 Q187 138 315 135" stroke="rgba(0,245,255,0.25)" stroke-width="1" fill="none" stroke-dasharray="4,5"/>
+                                <!-- octocat hint -->
+                                <circle cx="345" cy="22" r="16" fill="rgba(0,0,0,0.5)" stroke="#c77dff" stroke-width="1.5"/>
+                                <path d="M337 22 C337 17 341 13 345 13 C349 13 353 17 353 22 C353 25.5 351 27.5 348 28.8 L348 31 L342 31 L342 28.8 C339 27.5 337 25.5 337 22 Z" fill="#c77dff" opacity="0.9"/>
+                                <circle cx="341" cy="19" r="1.5" fill="#0a0020"/>
+                                <circle cx="349" cy="19" r="1.5" fill="#0a0020"/>
+                            </svg>
+                        </div>
+                        <div class="card-tag">Open Source</div>
+                        <div class="card-name">GitHub Projects</div>
+                        <div class="card-bio">Repositories, experiments, and open source contributions from years of building.</div>
+                        <div class="card-btn">View on GitHub →</div>
+                    </div>
+                </a>
+
+                <!-- ── Card 1: Nigel LinkedIn ────────────── -->
+                <a class="card-link" href="https://www.linkedin.com/in/nigelcharris/" target="_blank" rel="noopener">
+                    <div class="card">
+                        <div class="card-art">
+                            <svg viewBox="0 0 380 170" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="g1bg" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#000f28"/>
+                                        <stop offset="100%" stop-color="#001845"/>
+                                    </linearGradient>
+                                    <radialGradient id="sunGlow" cx="50%" cy="85%" r="70%">
+                                        <stop offset="0%" stop-color="#ffd700" stop-opacity="0.25"/>
+                                        <stop offset="100%" stop-color="#0077b5" stop-opacity="0"/>
+                                    </radialGradient>
+                                </defs>
+                                <rect width="380" height="170" fill="url(#g1bg)"/>
+                                <rect width="380" height="170" fill="url(#sunGlow)"/>
+                                <!-- mountain silhouettes -->
+                                <polygon points="0,170 0,115 55,65 115,105 155,38 200,88 255,52 305,82 380,55 380,170" fill="rgba(0,18,55,0.65)"/>
+                                <polygon points="0,170 0,135 38,98 88,125 128,78 168,108 215,68 275,98 330,72 380,90 380,170" fill="rgba(0,12,40,0.55)"/>
+                                <!-- network hub nodes -->
+                                <circle cx="190" cy="42" r="11" fill="#0077b5" opacity="0.9"/>
+                                <circle cx="82"  cy="52" r="6"  fill="#0096c7" opacity="0.8"/>
+                                <circle cx="298" cy="48" r="6"  fill="#0096c7" opacity="0.8"/>
+                                <circle cx="38"  cy="88" r="4"  fill="#00b4d8" opacity="0.65"/>
+                                <circle cx="148" cy="68" r="4"  fill="#0077b5" opacity="0.7"/>
+                                <circle cx="232" cy="66" r="4"  fill="#0077b5" opacity="0.7"/>
+                                <circle cx="342" cy="82" r="4"  fill="#00b4d8" opacity="0.65"/>
+                                <!-- connection lines -->
+                                <line x1="190" y1="42" x2="82"  y2="52" stroke="#0077b5" stroke-width="1.5" opacity="0.5"/>
+                                <line x1="190" y1="42" x2="298" y2="48" stroke="#0077b5" stroke-width="1.5" opacity="0.5"/>
+                                <line x1="82"  y1="52" x2="38"  y2="88" stroke="#0096c7" stroke-width="1"   opacity="0.4"/>
+                                <line x1="82"  y1="52" x2="148" y2="68" stroke="#0096c7" stroke-width="1"   opacity="0.4"/>
+                                <line x1="298" y1="48" x2="232" y2="66" stroke="#0096c7" stroke-width="1"   opacity="0.4"/>
+                                <line x1="298" y1="48" x2="342" y2="82" stroke="#0096c7" stroke-width="1"   opacity="0.4"/>
+                                <!-- LinkedIn logo centered on hub -->
+                                <rect x="176" y="28" width="28" height="28" rx="5" fill="#0077b5" opacity="0.95"/>
+                                <rect x="180" y="33" width="5"  height="18" rx="1" fill="white"/>
+                                <rect x="180" y="32" width="5"  height="5"  rx="1.5" fill="white"/>
+                                <path d="M188 44 Q188 39 193 39 Q198 39 198 44 L198 51 L203 51 L203 44 Q203 36 193 36 Q189 36 188 41 L188 36 L183 36 L183 51 L188 51 Z" fill="white"/>
+                                <!-- bg stars -->
+                                <circle cx="22"  cy="22"  r="1.5" fill="white" opacity="0.4"/>
+                                <circle cx="355" cy="18"  r="1.5" fill="white" opacity="0.4"/>
+                                <circle cx="370" cy="42"  r="1"   fill="white" opacity="0.3"/>
+                                <circle cx="10"  cy="58"  r="1"   fill="white" opacity="0.3"/>
+                                <circle cx="340" cy="28"  r="1"   fill="white" opacity="0.35"/>
+                            </svg>
+                        </div>
+                        <div class="card-tag">Professional</div>
+                        <div class="card-name">Nigel Harris</div>
+                        <div class="card-bio">Senior engineer, systems builder, and lifelong learner. Connect professionally.</div>
+                        <div class="card-btn">View Profile →</div>
+                    </div>
+                </a>
+
+                <!-- ── Card 2: Liam LinkedIn ─────────────── -->
+                <a class="card-link" href="https://www.linkedin.com/in/liam-j-harris/" target="_blank" rel="noopener">
+                    <div class="card">
+                        <div class="card-art">
+                            <svg viewBox="0 0 380 170" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="g2bg" x1="0" y1="1" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#00100a"/>
+                                        <stop offset="100%" stop-color="#001a0c"/>
+                                    </linearGradient>
+                                    <linearGradient id="trailLiam" x1="0" y1="1" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#00ff88" stop-opacity="0"/>
+                                        <stop offset="60%" stop-color="#00ff88" stop-opacity="0.7"/>
+                                        <stop offset="100%" stop-color="#00ffcc" stop-opacity="1"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect width="380" height="170" fill="url(#g2bg)"/>
+                                <!-- starfield -->
+                                <circle cx="18"  cy="14"  r="1.5" fill="white" opacity="0.5"/>
+                                <circle cx="68"  cy="38"  r="1"   fill="white" opacity="0.4"/>
+                                <circle cx="153" cy="18"  r="2"   fill="white" opacity="0.5"/>
+                                <circle cx="258" cy="13"  r="1"   fill="white" opacity="0.4"/>
+                                <circle cx="330" cy="32"  r="1.5" fill="white" opacity="0.5"/>
+                                <circle cx="362" cy="58"  r="1"   fill="white" opacity="0.3"/>
+                                <circle cx="98"  cy="98"  r="1"   fill="white" opacity="0.3"/>
+                                <circle cx="312" cy="92"  r="1.5" fill="white" opacity="0.4"/>
+                                <circle cx="45"  cy="128" r="1"   fill="white" opacity="0.3"/>
+                                <!-- trajectory curve -->
+                                <path d="M 18 165 Q 80 148 145 108 Q 225 58 315 12" stroke="url(#trailLiam)" stroke-width="2.5" fill="none"/>
+                                <!-- trail nodes -->
+                                <circle cx="40"  cy="157" r="2"   fill="#00ff88" opacity="0.3"/>
+                                <circle cx="78"  cy="142" r="2.5" fill="#00ff88" opacity="0.45"/>
+                                <circle cx="118" cy="122" r="3"   fill="#00ff88" opacity="0.6"/>
+                                <circle cx="162" cy="98"  r="3.5" fill="#00ff88" opacity="0.72"/>
+                                <circle cx="212" cy="68"  r="4"   fill="#00ff88" opacity="0.85"/>
+                                <circle cx="262" cy="38"  r="4.5" fill="#00ff88" opacity="0.93"/>
+                                <circle cx="315" cy="12"  r="8"   fill="#00ff88"/>
+                                <!-- apex glow rings -->
+                                <circle cx="315" cy="12" r="15" fill="none" stroke="#00ff88" stroke-width="1.5" opacity="0.35"/>
+                                <circle cx="315" cy="12" r="23" fill="none" stroke="#00ff88" stroke-width="0.5" opacity="0.18"/>
+                                <!-- LinkedIn badge -->
+                                <rect x="338" y="138" width="30" height="28" rx="5" fill="#0077b5" opacity="0.9"/>
+                                <rect x="342" y="143" width="5"  height="18" rx="1" fill="white"/>
+                                <rect x="342" y="142" width="5"  height="5"  rx="1.5" fill="white"/>
+                                <path d="M350 153 Q350 148 355 148 Q360 148 360 153 L360 156 L358 156 L358 153 Q358 150 355 150 Q352 150 352 153 L352 156 L350 156 Z" fill="white"/>
+                                <rect x="352" y="148" width="8" height="8" rx="1" fill="none"/>
+                                <path d="M350 155 Q350 149 355 149 Q361 149 361 155 L361 162 L366 162 L366 155 Q366 146 355 146 Q351 146 350 151 L350 146 L345 146 L345 162 L350 162 Z" fill="white"/>
+                                <!-- orbit arc -->
+                                <ellipse cx="315" cy="12" rx="52" ry="18" fill="none" stroke="#00ff88" stroke-width="0.5" opacity="0.15" stroke-dasharray="3,6" transform="rotate(-30 315 12)"/>
+                            </svg>
+                        </div>
+                        <div class="card-tag">Next Generation</div>
+                        <div class="card-name">Liam Harris</div>
+                        <div class="card-bio">Born 2006 — rising talent with ambition in motion, building his own trajectory.</div>
+                        <div class="card-btn">Connect on LinkedIn →</div>
+                    </div>
+                </a>
+
+                <!-- ── Card 3: Sam LinkedIn ──────────────── -->
+                <a class="card-link" href="https://www.linkedin.com/in/sam-harris423/" target="_blank" rel="noopener">
+                    <div class="card">
+                        <div class="card-art">
+                            <svg viewBox="0 0 380 170" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="g3bg" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#180800"/>
+                                        <stop offset="100%" stop-color="#220d00"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect width="380" height="170" fill="url(#g3bg)"/>
+                                <!-- constellation points -->
+                                <circle cx="92"  cy="42"  r="4"   fill="#ff6b35" opacity="0.9"/>
+                                <circle cx="188" cy="22"  r="7"   fill="#ff8c42" opacity="1"/>
+                                <circle cx="272" cy="52"  r="4"   fill="#ff6b35" opacity="0.9"/>
+                                <circle cx="142" cy="88"  r="5"   fill="#ffa500" opacity="0.9"/>
+                                <circle cx="228" cy="102" r="4"   fill="#ff6b35" opacity="0.85"/>
+                                <circle cx="62"  cy="112" r="3.5" fill="#ff8c42" opacity="0.75"/>
+                                <circle cx="314" cy="38"  r="3.5" fill="#ff8c42" opacity="0.75"/>
+                                <circle cx="332" cy="118" r="3"   fill="#ff6b35" opacity="0.65"/>
+                                <circle cx="28"  cy="52"  r="2.5" fill="#ffa500" opacity="0.55"/>
+                                <circle cx="348" cy="72"  r="2.5" fill="#ff6b35" opacity="0.55"/>
+                                <circle cx="172" cy="138" r="2.5" fill="#ff8c42" opacity="0.6"/>
+                                <circle cx="252" cy="152" r="2"   fill="#ffa500" opacity="0.5"/>
+                                <!-- constellation lines -->
+                                <line x1="92"  y1="42"  x2="188" y2="22"  stroke="#ff6b35" stroke-width="1.2" opacity="0.45"/>
+                                <line x1="188" y1="22"  x2="272" y2="52"  stroke="#ff6b35" stroke-width="1.2" opacity="0.45"/>
+                                <line x1="92"  y1="42"  x2="142" y2="88"  stroke="#ff8c42" stroke-width="1"   opacity="0.4"/>
+                                <line x1="142" y1="88"  x2="228" y2="102" stroke="#ffa500" stroke-width="1"   opacity="0.4"/>
+                                <line x1="272" y1="52"  x2="228" y2="102" stroke="#ff6b35" stroke-width="1"   opacity="0.4"/>
+                                <line x1="272" y1="52"  x2="314" y2="38"  stroke="#ff8c42" stroke-width="1"   opacity="0.38"/>
+                                <line x1="62"  y1="112" x2="142" y2="88"  stroke="#ff6b35" stroke-width="1"   opacity="0.38"/>
+                                <line x1="228" y1="102" x2="332" y2="118" stroke="#ff8c42" stroke-width="1"   opacity="0.35"/>
+                                <line x1="28"  y1="52"  x2="92"  y2="42"  stroke="#ffa500" stroke-width="0.8" opacity="0.32"/>
+                                <line x1="314" y1="38"  x2="348" y2="72"  stroke="#ff8c42" stroke-width="0.8" opacity="0.32"/>
+                                <line x1="172" y1="138" x2="228" y2="102" stroke="#ffa500" stroke-width="0.8" opacity="0.3"/>
+                                <!-- apex halo -->
+                                <circle cx="188" cy="22" r="14" fill="none" stroke="#ffa500" stroke-width="1.5" opacity="0.38"/>
+                                <circle cx="188" cy="22" r="22" fill="none" stroke="#ff6b35" stroke-width="0.5" opacity="0.2"/>
+                                <!-- orbit ring -->
+                                <ellipse cx="188" cy="88" rx="120" ry="52" fill="none" stroke="#ff6b35" stroke-width="0.5" opacity="0.1" stroke-dasharray="5,8"/>
+                                <!-- LinkedIn badge -->
+                                <rect x="338" y="138" width="30" height="28" rx="5" fill="#0077b5" opacity="0.9"/>
+                                <rect x="342" y="143" width="5"  height="18" rx="1" fill="white"/>
+                                <rect x="342" y="142" width="5"  height="5"  rx="1.5" fill="white"/>
+                                <path d="M350 155 Q350 149 355 149 Q361 149 361 155 L361 162 L366 162 L366 155 Q366 146 355 146 Q351 146 350 151 L350 146 L345 146 L345 162 L350 162 Z" fill="white"/>
+                            </svg>
+                        </div>
+                        <div class="card-tag">Next Generation</div>
+                        <div class="card-name">Sam Harris</div>
+                        <div class="card-bio">Born 2004 — charting his own constellation, bright spots and big ideas ahead.</div>
+                        <div class="card-btn">Connect on LinkedIn →</div>
+                    </div>
+                </a>
+
+            </div><!-- /track -->
+        </div><!-- /viewport -->
+
+        <button class="nav-arrow" id="next" aria-label="Next">&#8250;</button>
+    </div><!-- /carousel -->
+
+    <div class="dots" id="dots">
+        <div class="dot active" data-i="0"></div>
+        <div class="dot" data-i="1"></div>
+        <div class="dot" data-i="2"></div>
+        <div class="dot" data-i="3"></div>
+    </div>
+</div><!-- /ui-layer -->
+
+<script>
+// ─── WebGL Shader Background ─────────────────────────────────────────────────
+(function () {
+    const canvas = document.getElementById('bg-canvas');
+    const gl = canvas.getContext('webgl');
+    if (!gl) { canvas.style.background = '#120028'; return; }
+
+    const vs = `attribute vec4 p; void main(){ gl_Position=p; }`;
+
+    const fs = `
+        precision highp float;
+        uniform vec2  iRes;
+        uniform float iTime;
+
+        const float S  = 0.2;
+        const float sc = 5.0;
+        const vec4  lc = vec4(0.4, 0.15, 0.85, 1.0);
+
+        float rnd(float t){
+            return (cos(t)+cos(t*1.3+1.3)+cos(t*1.4+1.4))/3.0;
+        }
+        float getY(float x,float hf,float off){
+            return rnd(x*0.2+iTime*S)*hf+off;
+        }
+        void main(){
+            vec2 uv = gl_FragCoord.xy/iRes;
+            vec2 sp = (gl_FragCoord.xy-iRes*0.5)/iRes.x*2.0*sc;
+            float hf = 1.0-(cos(uv.x*6.2832)*0.5+0.5);
+            float vf = 1.0-(cos(uv.y*6.2832)*0.5+0.5);
+            sp.y += rnd(sp.x*0.5+iTime*0.04)*hf*(0.5+hf);
+            sp.x += rnd(sp.y*0.5+iTime*0.04+2.0)*hf;
+            vec4 lines = vec4(0.0);
+            for(int l=0;l<16;l++){
+                float nl  = float(l)/16.0;
+                float op  = float(l)+sp.x*0.5;
+                float r   = rnd(op+iTime*0.266)*0.5+0.5;
+                float hw  = mix(0.01,0.2,r*hf)*0.5;
+                float off = rnd(op+iTime*0.266*(1.0+nl))*mix(0.6,2.0,hf);
+                float ly  = getY(sp.x,hf,off);
+                float on  = step(sp.y,ly+hw)*step(ly-hw,sp.y);
+                lines    += on*lc*r;
+            }
+            vec4 bg = mix(vec4(0.04,0.01,0.16,1.0), vec4(0.16,0.03,0.30,1.0), uv.x);
+            bg *= vf*0.82+0.18;
+            gl_FragColor = clamp(bg+lines,0.0,1.0);
+        }
+    `;
+
+    function mkShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mkShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, mkShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+
+    const aP   = gl.getAttribLocation(prog,  'p');
+    const uRes = gl.getUniformLocation(prog, 'iRes');
+    const uT   = gl.getUniformLocation(prog, 'iTime');
+
+    function resize() {
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const t0 = performance.now();
+    (function draw() {
+        const t = (performance.now() - t0) / 1000;
+        gl.useProgram(prog);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uT, t);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(aP);
+        gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        requestAnimationFrame(draw);
+    })();
+})();
+
+// ─── Carousel ────────────────────────────────────────────────────────────────
+(function () {
+    const track  = document.getElementById('track');
+    const cards  = Array.from(track.querySelectorAll('.card-link'));
+    const dotEls = Array.from(document.getElementById('dots').querySelectorAll('.dot'));
+    let cur = 0, timer;
+
+    const vw = () => track.parentElement.clientWidth;
+
+    function go(idx) {
+        idx = ((idx % cards.length) + cards.length) % cards.length;
+        cards[cur].classList.remove('active');
+        dotEls[cur].classList.remove('active');
+        cur = idx;
+        cards[cur].classList.add('active');
+        dotEls[cur].classList.add('active');
+        track.style.transform = `translateX(${-cur * vw()}px)`;
+    }
+
+    function kick() {
+        clearInterval(timer);
+        timer = setInterval(() => go(cur + 1), 5000);
+    }
+
+    document.getElementById('prev').addEventListener('click', () => { go(cur - 1); kick(); });
+    document.getElementById('next').addEventListener('click', () => { go(cur + 1); kick(); });
+    dotEls.forEach(d => d.addEventListener('click', () => { go(+d.dataset.i); kick(); }));
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft')  { go(cur - 1); kick(); }
+        if (e.key === 'ArrowRight') { go(cur + 1); kick(); }
+    });
+
+    let tx = 0;
+    track.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+    track.addEventListener('touchend',   e => {
+        const dx = e.changedTouches[0].clientX - tx;
+        if (Math.abs(dx) > 45) { go(cur + (dx < 0 ? 1 : -1)); kick(); }
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+        track.style.transition = 'none';
+        track.style.transform  = `translateX(${-cur * vw()}px)`;
+        requestAnimationFrame(() => { track.style.transition = ''; });
+    });
+
+    kick();
+})();
+</script>
+
+</body>
+</html>
