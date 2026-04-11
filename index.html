@@ -213,6 +213,37 @@
             transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
+        /* ── Liam photo art ──────────────────────────── */
+        .liam-art { position: relative; }
+
+        .liam-photo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 40%;
+            opacity: 0.55;
+        }
+
+        .liam-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                160deg,
+                rgba(0, 12, 8, 0.55) 0%,
+                rgba(0, 8, 6, 0.2)  50%,
+                rgba(0, 18, 12, 0.6) 100%
+            );
+        }
+
+        .liam-art svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
         .dot.active {
             width: 22px;
             border-radius: 4px;
@@ -362,20 +393,17 @@
                 <!-- ── Card 2: Liam LinkedIn ─────────────── -->
                 <a class="card-link" href="https://www.linkedin.com/in/liam-j-harris/" target="_blank" rel="noopener">
                     <div class="card">
-                        <div class="card-art">
+                        <div class="card-art liam-art">
+                            <img src="./liam-bg.jpeg" alt="CU Boulder campus" class="liam-photo">
+                            <div class="liam-overlay"></div>
                             <svg viewBox="0 0 380 170" xmlns="http://www.w3.org/2000/svg">
                                 <defs>
-                                    <linearGradient id="g2bg" x1="0" y1="1" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#00100a"/>
-                                        <stop offset="100%" stop-color="#001a0c"/>
-                                    </linearGradient>
                                     <linearGradient id="trailLiam" x1="0" y1="1" x2="1" y2="0">
                                         <stop offset="0%" stop-color="#00ff88" stop-opacity="0"/>
                                         <stop offset="60%" stop-color="#00ff88" stop-opacity="0.7"/>
                                         <stop offset="100%" stop-color="#00ffcc" stop-opacity="1"/>
                                     </linearGradient>
                                 </defs>
-                                <rect width="380" height="170" fill="url(#g2bg)"/>
                                 <!-- starfield -->
                                 <circle cx="18"  cy="14"  r="1.5" fill="white" opacity="0.5"/>
                                 <circle cx="68"  cy="38"  r="1"   fill="white" opacity="0.4"/>
