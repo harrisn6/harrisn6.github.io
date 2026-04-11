@@ -49,7 +49,7 @@
         .site-header h1 {
             font-size: clamp(2rem, 5vw, 3.2rem);
             font-weight: 800;
-            color: #0c041e;
+            color: #8a8a9e;
             letter-spacing: -0.03em;
         }
 
@@ -508,6 +508,7 @@
         void main(){
             vec2 uv = gl_FragCoord.xy/iRes;
             vec2 sp = (gl_FragCoord.xy-iRes*0.5)/iRes.x*2.0*sc;
+            sp.y += 0.6; // center plasma through the carousel
             float hf = 1.0-(cos(uv.x*6.2832)*0.5+0.5);
             float vf = 1.0-(cos(uv.y*6.2832)*0.5+0.5);
             sp.y += rnd(sp.x*0.5+iTime*0.04)*hf*(0.5+hf);
